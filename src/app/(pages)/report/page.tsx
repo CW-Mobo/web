@@ -6,6 +6,21 @@ import { IHarvest } from "@/types/Harvest";
 import api from "@/services/api";
 import styles from "./Reports.module.css";
 
+function formatHarvestTime(value: string | undefined) {
+  if (!value) return "—";
+
+  const time = value.match(/(?:T|\s|^)(\d{1,2}):(\d{2})/);
+  if (time) return `${time[1].padStart(2, "0")}:${time[2]}`;
+
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+
+  return parsed.toLocaleTimeString("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 const Reports = () => {
   const searchParams = useSearchParams();
 
@@ -128,8 +143,8 @@ const Reports = () => {
               <div className={styles.tableCell}>
                 {new Date(harvest.harvestDate).toLocaleDateString("pt-BR")}
               </div>
-              <div className={styles.tableCell}>{harvest.harvestStart}</div>
-              <div className={styles.tableCell}>{harvest.harvestEnd}</div>
+              <div className={styles.tableCell}>{formatHarvestTime(harvest.harvestStart)}</div>
+              <div className={styles.tableCell}>{formatHarvestTime(harvest.harvestEnd)}</div>
               <div className={styles.tableCell}>{harvest.harvestDuration}</div>
               <div className={styles.tableCell}>
                 {harvest.harvestedQuantity}kg
