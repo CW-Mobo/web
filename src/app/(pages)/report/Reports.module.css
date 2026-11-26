@@ -60,6 +60,13 @@
   white-space: nowrap;
 }
 
+.emptyState {
+  grid-column: 1 / -1;
+  padding: 2rem;
+  color: rgb(var(--mobo-black));
+  text-align: center;
+}
+
 .selectRecord {
   transform: scale(1.2);
 }

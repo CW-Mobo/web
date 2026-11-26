@@ -17,6 +17,7 @@ const Reports = () => {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const handleSelect = (id: string, checked: boolean) => {
     setSelectedIds((prev) =>
@@ -49,20 +50,35 @@ const Reports = () => {
   };
 
   useEffect(() => {
+    let isCurrentRequest = true;
+
     const fetchHarvests = async () => {
+      setLoading(true);
+      setLoadError(null);
+
       try {
-        const res = await api.get(`/harvest/paginated?page=${page}&limit=10`);
-        setCurrentPage(res.data.currentPage);
-        setTotalPages(res.data.totalPages);
-        setHarvests(res.data.harvests);
+        const res = await api.get(`/harvests/paginated?page=${page}&limit=10`);
+        if (!isCurrentRequest) return;
+
+        setCurrentPage(res.data.currentPage ?? page);
+        setTotalPages(res.data.totalPages ?? 1);
+        setHarvests(Array.isArray(res.data.harvests) ? res.data.harvests : []);
       } catch (error) {
         console.error("Erro ao buscar harvests:", error);
+        if (isCurrentRequest) {
+          setHarvests([]);
+          setLoadError("Não foi possível carregar os registros. Tente novamente.");
+        }
       } finally {
-        setLoading(false);
+        if (isCurrentRequest) setLoading(false);
       }
     };
 
     fetchHarvests();
+
+    return () => {
+      isCurrentRequest = false;
+    };
   }, [page]);
 
   if (loading) return <div>Carregando dados...</div>;
@@ -93,7 +109,11 @@ const Reports = () => {
             <div className={styles.tableCell}>QUALIDADE</div>
           </div>
 
-          {harvests.map((harvest, index) => (
+          {loadError ? (
+            <div className={styles.emptyState} role="alert">{loadError}</div>
+          ) : harvests.length === 0 ? (
+            <div className={styles.emptyState}>Nenhum registro de colheita encontrado.</div>
+          ) : harvests.map((harvest, index) => (
             <div className={styles.tableRow} key={harvest._id}>
               <div className={styles.tableCell}>
                 <input
@@ -104,7 +124,7 @@ const Reports = () => {
                   onChange={(e) => handleSelect(harvest._id, e.target.checked)}
                 />
               </div>
-              <div className={styles.tableCell}>{index + 1}</div>
+              <div className={styles.tableCell}>{(currentPage - 1) * 10 + index + 1}</div>
               <div className={styles.tableCell}>
                 {new Date(harvest.harvestDate).toLocaleDateString("pt-BR")}
               </div>
@@ -123,6 +143,7 @@ const Reports = () => {
         </div>
 
         {/* Paginação */}
+        {totalPages > 1 && !loadError && (
         <div className={styles.pagination}>
           {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
             <a
@@ -134,6 +155,7 @@ const Reports = () => {
             </a>
           ))}
         </div>
+        )}
       </div>
     </>
   );
